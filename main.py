@@ -1,45 +1,79 @@
-"""Generate the competition entry text file for 'What an Empty Coffee Cup Would Text You at 3 PM'."""
+"""Writes the seviragrup45 competition entry for 'What an Empty Coffee Cup Would Text You at 3 PM'."""
 
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
 from pathlib import Path
-import sys
-
-DEFAULT_OUTPUT = Path("/output/entry.txt")
-MIN_CHARS = 1
-MAX_CHARS = 160
-
-ENTRY_TEXT = (
-    "Empty since 11:40. You fished a gummy bear from my cold dregs, wiped it "
-    "on your jeans, and ate it. Refill by 3:08 or I tell Janet in HR. I serve a raccoon."
-)
+from typing import Sequence
 
 
-def validate_entry(text: str) -> str:
-    """Validate that the entry is non-whitespace UTF-8 text within 1..160 characters."""
-    if not isinstance(text, str):
-        raise ValueError("Entry must be a string.")
-    if not text.strip():
-        raise ValueError("Entry must not be empty or whitespace only.")
-    length = len(text)
-    if length < MIN_CHARS or length > MAX_CHARS:
-        raise ValueError(f"Entry length {length} outside allowed range {MIN_CHARS}..{MAX_CHARS}.")
-    text.encode("utf-8")
-    return text
+class EntryConstraintError(ValueError):
+    """Raised when the entry text violates competition formatting rules."""
 
 
-def write_entry(output_path: Path, text: str) -> None:
-    """Write validated entry text to output_path as UTF-8, creating parent directories."""
-    validated = validate_entry(text)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", encoding="utf-8", newline="") as handle:
-        handle.write(validated)
+@dataclass(frozen=True)
+class CompetitionSpec:
+    """Rules and payload for the single-text competition submission."""
+
+    default_target: Path = Path("/output/entry.txt")
+    min_length: int = 1
+    max_length: int = 160
+    encoding: str = "utf-8"
+    message: str = (
+        "Empty since 11:31. You blew on my cold rim and fake-sipped air four times "
+        "to stall Dave. Refill by 3:07 or I tell him I was dry. I am a mug, not an alibi."
+    )
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
-    output_path = Path(args[0]) if args else DEFAULT_OUTPUT
-    write_entry(output_path, ENTRY_TEXT)
+def verify_message(spec: CompetitionSpec) -> str:
+    """Ensure the entry text is valid UTF-8, non-blank, and within character bounds."""
+    payload = spec.message
+    if not isinstance(payload, str):
+        raise EntryConstraintError("Entry text must be a str instance.")
+    if not payload.strip():
+        raise EntryConstraintError("Entry text cannot be empty or whitespace only.")
+    char_count = len(payload)
+    if not (spec.min_length <= char_count <= spec.max_length):
+        raise EntryConstraintError(
+            f"Entry has {char_count} characters; allowed range is {spec.min_length}-{spec.max_length}."
+        )
+    payload.encode(spec.encoding, errors="strict")
+    return payload
+
+
+def emit_entry(destination: Path, spec: CompetitionSpec) -> Path:
+    """Validate and persist the entry message to destination without a trailing newline."""
+    clean_text = verify_message(spec)
+    resolved = destination.expanduser()
+    resolved.parent.mkdir(parents=True, exist_ok=True)
+    resolved.write_bytes(clean_text.encode(spec.encoding, errors="strict"))
+    return resolved
+
+
+def parse_target_path(argv: Sequence[str] | None, default_target: Path) -> Path:
+    """Parse an optional positional output file path from the command line."""
+    parser = argparse.ArgumentParser(
+        description="Write the 3 PM empty coffee mug text message entry to a UTF-8 file."
+    )
+    parser.add_argument(
+        "output_path",
+        nargs="?",
+        type=Path,
+        default=default_target,
+        help=f"Destination file path (default: {default_target}).",
+    )
+    parsed = parser.parse_args(argv)
+    return parsed.output_path
+
+
+def run(argv: Sequence[str] | None = None) -> int:
+    """Program entry point."""
+    spec = CompetitionSpec()
+    target = parse_target_path(argv, spec.default_target)
+    emit_entry(target, spec)
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run())
