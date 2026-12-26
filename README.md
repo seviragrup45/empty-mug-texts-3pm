@@ -4,21 +4,21 @@
 
 # empty-mug-texts-3pm
 
-Competition entry for **What an Empty Coffee Cup Would Text You at 3 PM**.
+Entry for the **What an Empty Coffee Cup Would Text You at 3 PM** competition.
 
-## Entry
+## Entry Text
 
-> Empty since 11:40. You fished a gummy bear from my cold dregs, wiped it on your jeans, and ate it. Refill by 3:08 or I tell Janet in HR. I serve a raccoon.
+> Empty since 11:31. You blew on my cold rim and fake-sipped air four times to stall Dave. Refill by 3:07 or I tell him I was dry. I am a mug, not an alibi.
 
 ## How to Run
 
-Requires Python 3 (standard library only, no network access).
+Uses Python 3 standard library only (no network access).
 
 ```bash
 python3 main.py
 ```
 
-By default this writes the UTF-8 entry text to `/output/entry.txt` (creating parent directories if needed). Pass an optional path for local testing:
+Writes the UTF-8 entry text to `/output/entry.txt`, creating parent directories automatically. Pass an optional path for local testing:
 
 ```bash
 python3 main.py ./entry.txt
